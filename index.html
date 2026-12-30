@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Greenhouse Irrigation with ESP32</title>
+  <style>
+    :root {
+      --bg: #f1f8f3;
+      --surface: #ffffff;
+      --surface-soft: #f7fcf8;
+      --border: #cfe4d5;
+      --border-strong: #9bc9a9;
+      --text: #0f2918;
+      --text-muted: #42634d;
+      --primary: #15803d;
+      --primary-dark: #14532d;
+      --primary-light: #dcfce7;
+      --water: #0284c7;
+      --water-bg: #e0f2fe;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --danger-border: #ef4444;
+      --shadow-sm: 0 2px 8px rgba(15, 41, 24, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 41, 24, 0.08);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: "Segoe UI", "Noto Sans Tamil", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: var(--font);
+      font-size: 1rem;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(34, 197, 94, 0.14), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(2, 132, 199, 0.08), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      max-width: 100%;
+      overflow-x: hidden;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .container > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    /* Header (Mobile-first) */
+    .hero-header {
+      background: linear-gradient(135deg, #064e3b 0%, #14532d 55%, #166534 100%);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-header::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      top: -40px;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    .header-top-row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 1;
+    }
+
+    .lang-bar {
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+    }
+
+    .lang-switch {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .lang-btn {
+      min-height: 48px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: #e2f7e8;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .lang-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .brand h1 {
+      font-size: clamp(1.2rem, 4.2vw, 1.55rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+
+    .brand .subtitle {
+      margin-top: 8px;
+      font-size: 1rem;
+      color: #dcfce7;
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 6px 12px;
+      border-radius: 10px;
+      max-width: 100%;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      z-index: 1;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .status-pill.demo {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    .status-pill.live {
+      background: #dcfce7;
+      color: #14532d;
+      border: 1px solid #4ade80;
+    }
+
+    .status-pill.error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #f87171;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .last-updated-box {
+      font-size: 1rem;
+      color: #dcfce7;
+    }
+
+    .header-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Buttons (Large, >= 48px high, >= 16px text) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn-light {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
+    .btn-light:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--primary-dark);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--primary-light);
+    }
+
+    .btn-warn-soft {
+      background: var(--warn-bg);
+      color: #92400e;
+      border-color: var(--warn-border);
+    }
+
+    /* Demo Notice Banner */
+    .demo-banner {
+      background: linear-gradient(90deg, #fffbeb, #fef3c7);
+      border: 1.5px solid #f59e0b;
+      color: #78350f;
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      font-size: 1rem;
+    }
+
+    .demo-banner strong {
+      color: #92400e;
+    }
+
+    .demo-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Alert Stack */
+    .alerts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .alert-banner {
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border: 1.5px solid;
+      box-shadow: var(--shadow-sm);
+      font-size: 1rem;
+    }
+
+    .alert-banner.danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: #7f1d1d;
+    }
+
+    .alert-banner.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: #78350f;
+    }
+
+    .alert-banner.ok {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .alert-icon {
+      font-size: 1.25rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .alert-text {
+      font-weight: 700;
+      font-size: 1rem;
+      min-width: 0;
+      flex: 1;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-weight: 700;
+      color: var(--text);
+      font-size: 1.08rem;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    /* Config Drawer / Panel */
+    .config-panel {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-md);
+      min-width: 0;
+    }
+
+    .config-panel.collapsed {
+      display: none;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field-group label {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .input-ctrl {
+      width: 100%;
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input-ctrl:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+      background: #ffffff;
+    }
+
+    .config-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .config-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .poll-note {
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Main Sensor Grid: Mobile-first 1 column on 360px, 2 on >= 560px, 3 on >= 960px */
+    .sensors-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .sensor-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sensor-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--primary);
+    }
+
+    .sensor-card.soil-alert::before {
+      background: var(--danger);
+    }
+
+    .icon-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .icon-badge.water {
+      background: var(--water-bg);
+      color: var(--water);
+    }
+
+    .metric-value {
+      font-size: clamp(1.9rem, 6vw, 2.3rem);
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin: 6px 0;
+    }
+
+    .metric-unit {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #e5efe8;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e, #15803d);
+      transition: width 0.5s ease;
+    }
+
+    .progress-fill.dry {
+      background: linear-gradient(90deg, #f59e0b, #dc2626);
+    }
+
+    .sensor-foot {
+      font-size: 1rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .threshold-editor {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .threshold-editor label {
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .threshold-input-wrap input {
+      width: 110px;
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-soft);
+    }
+
+    /* Pump Control Section */
+    .mid-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .actuator-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .actuator-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .actuator-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .actuator-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #e5efe8;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.25s ease;
+    }
+
+    .actuator-icon.is-on.pump {
+      background: #e0f2fe;
+      color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+    }
+
+    .state-badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: 1px solid;
+    }
+
+    .state-badge.on {
+      background: #dcfce7;
+      color: #14532d;
+      border-color: #4ade80;
+    }
+
+    .state-badge.off {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .ctrl-segmented {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .ctrl-btn {
+      min-height: 52px;
+      padding: 12px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--primary-light);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.active-auto {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+
+    .ctrl-btn.active-on {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+
+    .ctrl-btn.active-off {
+      background: #475569;
+      color: #ffffff;
+      border-color: #334155;
+    }
+
+    .control-footer {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 1rem;
+    }
+
+    .save-status {
+      font-weight: 600;
+    }
+
+    .save-status.saved {
+      color: #15803d;
+    }
+
+    .save-status.error {
+      color: #dc2626;
+    }
+
+    .save-status.pending {
+      color: #b45309;
+    }
+
+    .payload-preview {
+      color: var(--text-muted);
+      font-family: monospace;
+      font-size: 1rem;
+    }
+
+    .cooldown-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 1rem;
+      max-width: 100%;
+    }
+
+    .cooldown-pill.ready {
+      background: #dcfce7;
+      color: #14532d;
+    }
+
+    .cooldown-pill.waiting {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    /* History Chart & Table */
+    .chart-controls {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .tab-btn {
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      height: 260px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    #historyChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(5, 46, 22, 0.94);
+      color: #ffffff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 1rem;
+      box-shadow: var(--shadow-md);
+      display: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+
+    /* Records Table scrolls inside its own box */
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 360px;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1rem;
+      min-width: 560px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #e6f4ea;
+      color: var(--primary-dark);
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1.5px solid var(--border-strong);
+      font-weight: 700;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fafdfb;
+    }
+
+    tbody tr:hover {
+      background: #eef9f1;
+    }
+
+    .mini-chip {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .mini-chip.on {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .mini-chip.off {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 12px 8px 24px;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    /* Breakpoints for larger screens (mobile-first) */
+    @media (min-width: 480px) {
+      .ctrl-segmented {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .chart-controls {
+        grid-template-columns: repeat(3, auto);
+        width: auto;
+      }
+      .demo-actions {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .config-btn-group {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+    }
+
+    @media (min-width: 600px) {
+      .container {
+        padding: 16px;
+        gap: 16px;
+      }
+      .sensors-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .config-grid {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+      .chart-wrap {
+        height: 300px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .hero-header {
+        padding: 20px 22px;
+      }
+      .header-top-row {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .lang-bar {
+        width: auto;
+        order: 2;
+      }
+      .header-meta {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .header-actions {
+        display: flex;
+      }
+      .demo-banner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .config-actions {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .control-footer {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .sensors-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="hero-header">
+      <div class="header-top-row">
+        <div class="lang-bar">
+          <div class="lang-switch" role="group" aria-label="Language switch">
+            <button type="button" class="lang-btn" data-lang="ta">தமிழ்</button>
+            <button type="button" class="lang-btn active" data-lang="en">English</button>
+          </div>
+        </div>
+
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#86efac" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22V12" />
+              <path d="M12 12C12 7 16 4 21 4c0 5-3 9-9 8Z" />
+              <path d="M12 15C12 11 8 8 3 8c0 5 3 8 9 7Z" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 id="heroTitle"></h1>
+            <div class="subtitle" id="heroSubtitle"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <div id="modeBadge" class="status-pill demo">
+          <span class="pulse-dot"></span>
+          <span id="modeBadgeText"></span>
+        </div>
+        <div class="last-updated-box">
+          <span id="lastUpdatedLabel"></span>
+          <strong id="lastUpdatedText">--</strong>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-light" id="toggleConfigBtn"></button>
+          <button type="button" class="btn btn-light" id="refreshNowBtn"></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- DEMO NOTICE -->
+    <div id="demoBanner" class="demo-banner">
+      <div>
+        <strong id="demoBannerTitle"></strong>
+        <span id="demoBannerText"></span>
+      </div>
+      <div class="demo-actions">
+        <button type="button" class="btn btn-warn-soft" id="simulateAlertBtn"></button>
+        <button type="button" class="btn btn-primary" id="openConnectBtn"></button>
+      </div>
+    </div>
+
+    <!-- THINGSPEAK SETTINGS BOX -->
+    <section id="configPanel" class="config-panel">
+      <div class="card-header">
+        <div class="card-title" id="settingsTitle"></div>
+        <button type="button" class="btn btn-outline" id="closeConfigBtn"></button>
+      </div>
+
+      <div class="config-grid">
+        <div class="field-group">
+          <label for="dataChannelId" id="labelChannelId"></label>
+          <input id="dataChannelId" class="input-ctrl" type="text" autocomplete="off" />
+        </div>
+
+        <div class="field-group">
+          <label for="dataReadKey" id="labelReadKey"></label>
+          <input id="dataReadKey" class="input-ctrl" type="password" autocomplete="off" />
+        </div>
+
+        <div class="field-group">
+          <label for="controlWriteKey" id="labelWriteKey"></label>
+          <input id="controlWriteKey" class="input-ctrl" type="password" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="config-actions">
+        <div class="poll-note" id="pollNote"></div>
+
+        <div class="config-btn-group">
+          <button type="button" class="btn btn-outline" id="useDemoBtn"></button>
+          <button type="button" class="btn btn-outline" id="clearKeysBtn"></button>
+          <button type="button" class="btn btn-primary" id="connectBtn"></button>
+        </div>
+      </div>
+      <div id="configFeedback" style="margin-top:12px; font-size:1rem; font-weight:600;"></div>
+    </section>
+
+    <!-- ALERTS STACK -->
+    <section id="alertsStack" class="alerts-stack" aria-live="polite"></section>
+
+    <!-- SENSOR CARDS (Temperature, Humidity, Soil Moisture) -->
+    <section class="sensors-grid">
+      <!-- Temperature -->
+      <article class="card sensor-card">
+        <div class="card-header">
+          <div class="card-title" id="tempCardTitle"></div>
+          <div class="icon-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+            </svg>
+          </div>
+        </div>
+        <div class="metric-value"><span id="tempVal">--</span><span class="metric-unit">°C</span></div>
+        <div class="progress-track">
+          <div id="tempBar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="sensor-foot">
+          <span id="tempStatus"></span>
+          <span>0°C – 50°C</span>
+        </div>
+      </article>
+
+      <!-- Humidity -->
+      <article class="card sensor-card">
+        <div class="card-header">
+          <div class="card-title" id="humCardTitle"></div>
+          <div class="icon-badge water" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+            </svg>
+          </div>
+        </div>
+        <div class="metric-value"><span id="humVal">--</span><span class="metric-unit">%</span></div>
+        <div class="progress-track">
+          <div id="humBar" class="progress-fill" style="width:0%; background:linear-gradient(90deg,#38bdf8,#0284c7);"></div>
+        </div>
+        <div class="sensor-foot">
+          <span id="humStatus"></span>
+          <span>0% – 100%</span>
+        </div>
+      </article>
+
+      <!-- Soil Moisture -->
+      <article id="soilCard" class="card sensor-card">
+        <div class="card-header">
+          <div class="card-title" id="soilCardTitle"></div>
+          <div class="icon-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 20h10" />
+              <path d="M10 20c5.5-2.5.8-6.4 3-10" />
+              <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z" />
+              <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z" />
+            </svg>
+          </div>
+        </div>
+        <div class="metric-value"><span id="soilVal">--</span><span class="metric-unit">/ 4095</span></div>
+        <div class="progress-track">
+          <div id="soilBar" class="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="sensor-foot">
+          <span id="soilStatus"></span>
+          <span id="soilRangeHint"></span>
+        </div>
+        <div class="threshold-editor">
+          <label for="soilLimitInput" id="soilLimitLabel"></label>
+          <div class="threshold-input-wrap">
+            <input id="soilLimitInput" type="number" min="0" max="4095" step="10" value="2800" />
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- PUMP STATUS & REMOTE CONTROL -->
+    <section class="card mid-grid">
+      <div class="card-header" style="margin-bottom:0;">
+        <div class="card-title" id="pumpSectionTitle"></div>
+        <div id="cooldownPill" class="cooldown-pill ready"></div>
+      </div>
+
+      <div class="actuator-box">
+        <div class="actuator-top">
+          <div class="actuator-title">
+            <div id="pumpIcon" class="actuator-icon pump" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2v6" />
+                <path d="M6 8h12v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8z" />
+                <path d="M12 12v4" />
+              </svg>
+            </div>
+            <div class="card-title" id="pumpCardTitle"></div>
+          </div>
+          <span id="pumpStateBadge" class="state-badge off"></span>
+        </div>
+        <div class="ctrl-segmented" data-device="pump">
+          <button type="button" class="ctrl-btn active-auto" data-cmd="0" id="pumpBtnAuto"></button>
+          <button type="button" class="ctrl-btn" data-cmd="1" id="pumpBtnOn"></button>
+          <button type="button" class="ctrl-btn" data-cmd="2" id="pumpBtnOff"></button>
+        </div>
+      </div>
+
+      <div class="control-footer">
+        <div id="commandSaveStatus" class="save-status"></div>
+        <div id="payloadPreview" class="payload-preview"></div>
+      </div>
+    </section>
+
+    <!-- HISTORY CHART -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title" id="chartTitle"></div>
+        <div class="chart-controls" id="chartMetricTabs">
+          <button type="button" class="tab-btn active" data-metric="temp" id="tabTemp"></button>
+          <button type="button" class="tab-btn" data-metric="hum" id="tabHum"></button>
+          <button type="button" class="tab-btn" data-metric="soil" id="tabSoil"></button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="historyChart"></canvas>
+        <div id="chartTooltip" class="chart-tooltip"></div>
+      </div>
+    </section>
+
+    <!-- RECORDS TABLE & CSV DOWNLOAD -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title" id="tableTitle"></div>
+        <button type="button" class="btn btn-primary" id="downloadCsvBtn"></button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="colTime"></th>
+              <th id="colTemp"></th>
+              <th id="colHum"></th>
+              <th id="colSoil"></th>
+              <th id="colPump"></th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer" id="footerText"></footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        channelId: "sg_ts_channel_id",
+        readKey: "sg_ts_read_key",
+        writeKey: "sg_ts_write_key",
+        soilLimit: "sg_soil_dry_limit",
+        lastCmdAt: "sg_last_cmd_at",
+        cmdPump: "sg_cmd_pump",
+        lang: "sg_ui_lang"
+      };
+
+      const REFRESH_MS = 20000;      // 20 seconds ThingSpeak read interval
+      const COOLDOWN_MS = 15000;     // 15 seconds ThingSpeak write cooldown
+      const STALE_DATA_MS = 120000;  // 2 minutes stale data threshold
+      const DEFAULT_SOIL_LIMIT = 2800;
+
+      const I18N = {
+        en: {
+          pageTitle: "Smart Greenhouse Irrigation with ESP32",
+          heroTitle: "Smart Greenhouse Irrigation with ESP32",
+          heroSubtitle: "IoT Monitoring & Automatic Plant Irrigation",
+          modeDemo: "DEMO DATA",
+          modeLive: (id) => `LIVE CHANNEL #${id}`,
+          modeError: "CONNECTION ERROR",
+          lastUpdatedLabel: "Last Updated: ",
+          settingsBtn: "Settings",
+          refreshBtn: "Refresh",
+          demoBannerTitle: "DEMO DATA ACTIVE: ",
+          demoBannerText: "Enter your ThingSpeak Data Channel ID in Settings to view live ESP32 readings.",
+          testAlertsBtn: "Test Alerts",
+          openSettingsBtn: "Open Settings",
+          settingsTitle: "ThingSpeak Settings (Saved in browser • Never hardcoded)",
+          hideBtn: "Hide",
+          labelChannelId: "1. Data Channel ID",
+          placeholderChannelId: "e.g. 2458901",
+          labelReadKey: "2. Data Read API Key (blank if public)",
+          placeholderReadKey: "Enter Data Read API Key",
+          labelWriteKey: "3. Control Write API Key",
+          placeholderWriteKey: "Enter Control Write API Key",
+          pollNote: "Auto-reads Data channel every 20 seconds",
+          useDemoBtn: "Use Demo Data",
+          clearKeysBtn: "Clear Saved Keys",
+          saveConnectBtn: "Save & Connect",
+          tempCardTitle: "Temperature (Field 1)",
+          humCardTitle: "Humidity (Field 2)",
+          soilCardTitle: "Soil Moisture (Field 3)",
+          soilRangeHint: "Higher = Drier",
+          soilLimitLabel: "Soil Dry Alert Limit (>):",
+          tempWarm: "Warm",
+          tempCool: "Cool",
+          optimal: "Optimal",
+          humLow: "Low Humidity",
+          humHigh: "High Humidity",
+          soilDry: "Soil Dry (Needs Water)",
+          soilWet: "Wet Soil",
+          soilMoist: "Moist Soil",
+          pumpSectionTitle: "Water Pump Status & Remote Control",
+          pumpCardTitle: "Water Pump (Read Field 5 • Control Field 1)",
+          cmdReady: "Command Ready",
+          cmdWait: (s) => `Wait ${s}s`,
+          on: "ON",
+          off: "OFF",
+          btnAuto: "Auto (0)",
+          btnOn: "ON (1)",
+          btnOff: "OFF (2)",
+          payloadText: (v) => `Payload: field1=${v}`,
+          chartTitle: "Sensor History Graph",
+          tabTemp: "Temp (°C)",
+          tabHum: "Humidity (%)",
+          tabSoil: "Soil (0-4095)",
+          chartMetricLabels: {
+            temp: "Temperature (°C)",
+            hum: "Humidity (%)",
+            soil: "Soil Moisture (0-4095)"
+          },
+          noChartData: "No data points available",
+          limitLabel: (v) => `Limit: ${v}`,
+          tableTitle: "Recorded Sensor Data Log",
+          downloadCsvBtn: "Download CSV",
+          colTime: "Time",
+          colTemp: "Temp (°C)",
+          colHum: "Humidity (%)",
+          colSoil: "Soil (0-4095)",
+          colPump: "Pump",
+          footerText: "Smart Greenhouse Irrigation with ESP32",
+          agoSec: (s) => `${s}s ago`,
+          agoMin: (m, s) => `${m}m ${s}s ago`,
+          alertConnFail: (err) => `Connection Failed: ${err}. Check Data Channel ID and Data Read API Key.`,
+          alertNoRecords: "No sensor records found. Verify your Data Channel ID and ESP32 uploads.",
+          alertSoilDry: (val, limit) => `Soil Dry Alert: Soil moisture ${val} is above limit (${limit})`,
+          alertStale: (ago) => `Stale Data Warning: Data is older than 2 minutes (${ago})`,
+          alertNormal: "All Smart Greenhouse Conditions Normal",
+          cfgConnecting: "Connecting to ThingSpeak...",
+          cfgConnected: (id, count) => `Connected to Data Channel #${id} (${count} records loaded)`,
+          cfgConnFail: (err) => `Connection failed (${err}). Check Data Channel ID & Data Read API Key.`,
+          cfgWriteOnlySaved: "Control Write API Key saved in browser. Enter a Data Channel ID to load live sensor data.",
+          cfgNeedChannelId: "Please enter your Data Channel ID.",
+          cfgDemoSwitched: "Switched to Demo Data.",
+          cfgCleared: "Saved settings cleared from browser.",
+          cmdDefault: "Not sent yet (0 = Auto, 1 = ON, 2 = OFF)",
+          cmdNeedWriteKey: "Not saved: Please enter Control Write API Key in Settings.",
+          cmdSending: "Sending pump command (field1) to ThingSpeak...",
+          cmdSaved: (lbl, id, stamp) => `Saved! ${lbl} • Entry #${id} at ${stamp}`,
+          cmdNotSavedResp: (resp) => `Not saved (ThingSpeak returned "${resp}"). Check Control Write API Key or wait 15s.`,
+          cmdNotSavedErr: (err) => `Not saved (Connection error: ${err})`
+        },
+        ta: {
+          pageTitle: "ESP32 ஸ்மார்ட் பசுமை இல்ல நீர்ப்பாசன அமைப்பு",
+          heroTitle: "ESP32 ஸ்மார்ட் பசுமை இல்ல நீர்ப்பாசன அமைப்பு",
+          heroSubtitle: "IoT கண்காணிப்பு மற்றும் தானியங்கி நீர்ப்பாசனம்",
+          modeDemo: "மாதிரி தரவு",
+          modeLive: (id) => `நேரலை சேனல் #${id}`,
+          modeError: "இணைப்புப் பிழை",
+          lastUpdatedLabel: "கடைசியாக புதுப்பிக்கப்பட்டது: ",
+          settingsBtn: "அமைப்புகள்",
+          refreshBtn: "புதுப்பி",
+          demoBannerTitle: "மாதிரி தரவு இயக்கத்தில் உள்ளது: ",
+          demoBannerText: "நேரலை ESP32 தரவுகளைப் பார்க்க அமைப்புகளில் உங்கள் ThingSpeak தரவு சேனல் எண்ணை உள்ளிடவும்.",
+          testAlertsBtn: "எச்சரிக்கை சோதனை",
+          openSettingsBtn: "அமைப்புகளைத் திற",
+          settingsTitle: "ThingSpeak அமைப்புகள் (உலாவியில் சேமிக்கப்படும்)",
+          hideBtn: "மறை",
+          labelChannelId: "1. தரவு சேனல் எண்",
+          placeholderChannelId: "எ.கா. 2458901",
+          labelReadKey: "2. தரவு Read API விசை (பொது சேனல் எனில் காலியாக விடவும்)",
+          placeholderReadKey: "தரவு Read API விசையை உள்ளிடவும்",
+          labelWriteKey: "3. கட்டுப்பாட்டு Write API விசை",
+          placeholderWriteKey: "கட்டுப்பாட்டு Write API விசையை உள்ளிடவும்",
+          pollNote: "ஒவ்வொரு 20 விநாடிகளுக்கும் தரவு சேனலில் இருந்து தானாகப் படிக்கப்படும்",
+          useDemoBtn: "மாதிரி தரவைப் பயன்படுத்து",
+          clearKeysBtn: "சேமித்த விசைகளை அழி",
+          saveConnectBtn: "சேமித்து இணை",
+          tempCardTitle: "வெப்பநிலை (Field 1)",
+          humCardTitle: "ஈரப்பதம் (Field 2)",
+          soilCardTitle: "மண் ஈரப்பதம் (Field 3)",
+          soilRangeHint: "அதிகம் = வறட்சி",
+          soilLimitLabel: "மண் வறட்சி வரம்பு (>):",
+          tempWarm: "அதிக வெப்பம்",
+          tempCool: "குளிர்ச்சி",
+          optimal: "உகந்தது",
+          humLow: "குறைந்த ஈரப்பதம்",
+          humHigh: "அதிக ஈரப்பதம்",
+          soilDry: "வறண்ட மண் (நீர் தேவை)",
+          soilWet: "ஈரமான மண்",
+          soilMoist: "மிதமான ஈரம்",
+          pumpSectionTitle: "நீர் பம்ப் நிலை மற்றும் தொலைநிலை கட்டுப்பாடு",
+          pumpCardTitle: "நீர் பம்ப் (நிலை Field 5 • கட்டுப்பாடு Field 1)",
+          cmdReady: "கட்டளை தயார்",
+          cmdWait: (s) => `${s} விநாடி காத்திருக்கவும்`,
+          on: "இயக்கம்",
+          off: "நிறுத்தம்",
+          btnAuto: "தானியங்கி (0)",
+          btnOn: "இயக்கு (1)",
+          btnOff: "நிறுத்து (2)",
+          payloadText: (v) => `அனுப்பும் மதிப்பு: field1=${v}`,
+          chartTitle: "சென்சார் வரலாற்று வரைபடம்",
+          tabTemp: "வெப்பம் (°C)",
+          tabHum: "ஈரப்பதம் (%)",
+          tabSoil: "மண் (0-4095)",
+          chartMetricLabels: {
+            temp: "வெப்பநிலை (°C)",
+            hum: "ஈரப்பதம் (%)",
+            soil: "மண் ஈரப்பதம் (0-4095)"
+          },
+          noChartData: "வரைபடத் தரவுகள் இல்லை",
+          limitLabel: (v) => `வரம்பு: ${v}`,
+          tableTitle: "பதிவு செய்யப்பட்ட சென்சார் தரவுகள்",
+          downloadCsvBtn: "CSV பதிவிறக்கம்",
+          colTime: "நேரம்",
+          colTemp: "வெப்பநிலை (°C)",
+          colHum: "ஈரப்பதம் (%)",
+          colSoil: "மண் ஈரப்பதம்",
+          colPump: "பம்ப்",
+          footerText: "ESP32 ஸ்மார்ட் பசுமை இல்ல நீர்ப்பாசன அமைப்பு",
+          agoSec: (s) => `${s} விநா முன்`,
+          agoMin: (m, s) => `${m} நிமி ${s} விநா முன்`,
+          alertConnFail: (err) => `ThingSpeak இணைப்பு தோல்வி (${err}). தரவு சேனல் எண் மற்றும் Read API விசையை சரிபார்க்கவும்.`,
+          alertNoRecords: "சென்சார் தரவுகள் எதுவும் கிடைக்கவில்லை. சேனல் எண் மற்றும் ESP32 பதிவேற்றத்தை சரிபார்க்கவும்.",
+          alertSoilDry: (val, limit) => `மண் வறட்சி எச்சரிக்கை: மண் மதிப்பு ${val} வரம்பை (${limit}) தாண்டியுள்ளது`,
+          alertStale: (ago) => `பழைய தரவு எச்சரிக்கை: கடைசி தரவு 2 நிமிடங்களுக்கு முந்தையது (${ago})`,
+          alertNormal: "ஸ்மார்ட் பசுமை இல்ல நிலை அனைத்தும் இயல்பாக உள்ளன",
+          cfgConnecting: "ThingSpeak உடன் இணைக்கப்படுகிறது...",
+          cfgConnected: (id, count) => `தரவு சேனல் #${id} இணைக்கப்பட்டது (${count} பதிவுகள் பெறப்பட்டன)`,
+          cfgConnFail: (err) => `இணைப்பு தோல்வி (${err}). தரவு சேனல் எண் மற்றும் Read API விசையை சரிபார்க்கவும்.`,
+          cfgWriteOnlySaved: "கட்டுப்பாட்டு Write API விசை சேமிக்கப்பட்டது. நேரலை தரவைப் பெற தரவு சேனல் எண்ணை உள்ளிடவும்.",
+          cfgNeedChannelId: "தயவுசெய்து தரவு சேனல் எண்ணை உள்ளிடவும்.",
+          cfgDemoSwitched: "மாதிரி தரவுக்கு மாற்றப்பட்டது.",
+          cfgCleared: "சேமிக்கப்பட்ட விசைகள் உலாவியிலிருந்து அழிக்கப்பட்டன.",
+          cmdDefault: "இன்னும் கட்டளை அனுப்பப்படவில்லை (0 = தானியங்கி, 1 = இயக்கு, 2 = நிறுத்து)",
+          cmdNeedWriteKey: "சேமிக்கப்படவில்லை: அமைப்புகளில் கட்டுப்பாட்டு Write API விசையை உள்ளிடவும்.",
+          cmdSending: "பம்ப் கட்டளை (field1) ThingSpeak-க்கு அனுப்பப்படுகிறது...",
+          cmdSaved: (lbl, id, stamp) => `சேமிக்கப்பட்டது! ${lbl} • பதிவு #${id} (${stamp})`,
+          cmdNotSavedResp: (resp) => `சேமிக்கப்படவில்லை (ThingSpeak பதில்: "${resp}"). Write API விசையை சரிபார்க்கவும் அல்லது 15 விநாடி காத்திருக்கவும்.`,
+          cmdNotSavedErr: (err) => `சேமிக்கப்படவில்லை (இணைப்புப் பிழை: ${err})`
+        }
+      };
+
+      const state = {
+        lang: "en",
+        mode: "demo",
+        channelId: "",
+        readKey: "",
+        writeKey: "",
+        soilLimit: DEFAULT_SOIL_LIMIT,
+        feeds: [],
+        isLoading: false,
+        connectionError: null,
+        selectedMetric: "temp",
+        pumpCmd: 0,
+        lastCommandAt: 0,
+        refreshTimer: null,
+        staleTimer: null,
+        cooldownTimer: null,
+        chartPoints: [],
+        configFeedbackState: null, // { key, args, color }
+        cmdStatusState: { type: "", key: "cmdDefault", args: [] }
+      };
+
+      const el = {
+        heroTitle: document.getElementById("heroTitle"),
+        heroSubtitle: document.getElementById("heroSubtitle"),
+        modeBadge: document.getElementById("modeBadge"),
+        modeBadgeText: document.getElementById("modeBadgeText"),
+        lastUpdatedLabel: document.getElementById("lastUpdatedLabel"),
+        lastUpdatedText: document.getElementById("lastUpdatedText"),
+        demoBanner: document.getElementById("demoBanner"),
+        demoBannerTitle: document.getElementById("demoBannerTitle"),
+        demoBannerText: document.getElementById("demoBannerText"),
+        configPanel: document.getElementById("configPanel"),
+        settingsTitle: document.getElementById("settingsTitle"),
+        toggleConfigBtn: document.getElementById("toggleConfigBtn"),
+        closeConfigBtn: document.getElementById("closeConfigBtn"),
+        openConnectBtn: document.getElementById("openConnectBtn"),
+        refreshNowBtn: document.getElementById("refreshNowBtn"),
+        simulateAlertBtn: document.getElementById("simulateAlertBtn"),
+        labelChannelId: document.getElementById("labelChannelId"),
+        labelReadKey: document.getElementById("labelReadKey"),
+        labelWriteKey: document.getElementById("labelWriteKey"),
+        dataChannelId: document.getElementById("dataChannelId"),
+        dataReadKey: document.getElementById("dataReadKey"),
+        controlWriteKey: document.getElementById("controlWriteKey"),
+        pollNote: document.getElementById("pollNote"),
+        connectBtn: document.getElementById("connectBtn"),
+        useDemoBtn: document.getElementById("useDemoBtn"),
+        clearKeysBtn: document.getElementById("clearKeysBtn"),
+        configFeedback: document.getElementById("configFeedback"),
+        alertsStack: document.getElementById("alertsStack"),
+        tempCardTitle: document.getElementById("tempCardTitle"),
+        humCardTitle: document.getElementById("humCardTitle"),
+        soilCardTitle: document.getElementById("soilCardTitle"),
+        soilRangeHint: document.getElementById("soilRangeHint"),
+        soilLimitLabel: document.getElementById("soilLimitLabel"),
+        tempVal: document.getElementById("tempVal"),
+        tempBar: document.getElementById("tempBar"),
+        tempStatus: document.getElementById("tempStatus"),
+        humVal: document.getElementById("humVal"),
+        humBar: document.getElementById("humBar"),
+        humStatus: document.getElementById("humStatus"),
+        soilCard: document.getElementById("soilCard"),
+        soilVal: document.getElementById("soilVal"),
+        soilBar: document.getElementById("soilBar"),
+        soilStatus: document.getElementById("soilStatus"),
+        soilLimitInput: document.getElementById("soilLimitInput"),
+        pumpSectionTitle: document.getElementById("pumpSectionTitle"),
+        pumpCardTitle: document.getElementById("pumpCardTitle"),
+        pumpIcon: document.getElementById("pumpIcon"),
+        pumpStateBadge: document.getElementById("pumpStateBadge"),
+        pumpBtnAuto: document.getElementById("pumpBtnAuto"),
+        pumpBtnOn: document.getElementById("pumpBtnOn"),
+        pumpBtnOff: document.getElementById("pumpBtnOff"),
+        cooldownPill: document.getElementById("cooldownPill"),
+        commandSaveStatus: document.getElementById("commandSaveStatus"),
+        payloadPreview: document.getElementById("payloadPreview"),
+        chartTitle: document.getElementById("chartTitle"),
+        chartMetricTabs: document.getElementById("chartMetricTabs"),
+        tabTemp: document.getElementById("tabTemp"),
+        tabHum: document.getElementById("tabHum"),
+        tabSoil: document.getElementById("tabSoil"),
+        historyChart: document.getElementById("historyChart"),
+        chartTooltip: document.getElementById("chartTooltip"),
+        tableTitle: document.getElementById("tableTitle"),
+        colTime: document.getElementById("colTime"),
+        colTemp: document.getElementById("colTemp"),
+        colHum: document.getElementById("colHum"),
+        colSoil: document.getElementById("colSoil"),
+        colPump: document.getElementById("colPump"),
+        recordsBody: document.getElementById("recordsBody"),
+        downloadCsvBtn: document.getElementById("downloadCsvBtn"),
+        footerText: document.getElementById("footerText")
+      };
+
+      function tr(key, ...args) {
+        const dict = I18N[state.lang] || I18N.en;
+        const val = dict[key];
+        return typeof val === "function" ? val(...args) : val;
+      }
+
+      function applyStaticTranslations() {
+        document.documentElement.lang = state.lang;
+        document.title = tr("pageTitle");
+
+        document.querySelectorAll(".lang-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.lang === state.lang);
+        });
+
+        el.heroTitle.textContent = tr("heroTitle");
+        el.heroSubtitle.textContent = tr("heroSubtitle");
+        el.lastUpdatedLabel.textContent = tr("lastUpdatedLabel");
+        el.toggleConfigBtn.textContent = tr("settingsBtn");
+        el.refreshNowBtn.textContent = tr("refreshBtn");
+
+        el.demoBannerTitle.textContent = tr("demoBannerTitle");
+        el.demoBannerText.textContent = tr("demoBannerText");
+        el.simulateAlertBtn.textContent = tr("testAlertsBtn");
+        el.openConnectBtn.textContent = tr("openSettingsBtn");
+
+        el.settingsTitle.textContent = tr("settingsTitle");
+        el.closeConfigBtn.textContent = tr("hideBtn");
+        el.labelChannelId.textContent = tr("labelChannelId");
+        el.dataChannelId.placeholder = tr("placeholderChannelId");
+        el.labelReadKey.textContent = tr("labelReadKey");
+        el.dataReadKey.placeholder = tr("placeholderReadKey");
+        el.labelWriteKey.textContent = tr("labelWriteKey");
+        el.controlWriteKey.placeholder = tr("placeholderWriteKey");
+        el.pollNote.textContent = tr("pollNote");
+        el.useDemoBtn.textContent = tr("useDemoBtn");
+        el.clearKeysBtn.textContent = tr("clearKeysBtn");
+        el.connectBtn.textContent = tr("saveConnectBtn");
+
+        el.tempCardTitle.textContent = tr("tempCardTitle");
+        el.humCardTitle.textContent = tr("humCardTitle");
+        el.soilCardTitle.textContent = tr("soilCardTitle");
+        el.soilRangeHint.textContent = tr("soilRangeHint");
+        el.soilLimitLabel.textContent = tr("soilLimitLabel");
+
+        el.pumpSectionTitle.textContent = tr("pumpSectionTitle");
+        el.pumpCardTitle.textContent = tr("pumpCardTitle");
+        el.pumpBtnAuto.textContent = tr("btnAuto");
+        el.pumpBtnOn.textContent = tr("btnOn");
+        el.pumpBtnOff.textContent = tr("btnOff");
+
+        el.chartTitle.textContent = tr("chartTitle");
+        el.tabTemp.textContent = tr("tabTemp");
+        el.tabHum.textContent = tr("tabHum");
+        el.tabSoil.textContent = tr("tabSoil");
+
+        el.tableTitle.textContent = tr("tableTitle");
+        el.downloadCsvBtn.textContent = tr("downloadCsvBtn");
+        el.colTime.textContent = tr("colTime");
+        el.colTemp.textContent = tr("colTemp");
+        el.colHum.textContent = tr("colHum");
+        el.colSoil.textContent = tr("colSoil");
+        el.colPump.textContent = tr("colPump");
+        el.footerText.textContent = tr("footerText");
+
+        renderConfigFeedback();
+        renderCommandSaveStatus();
+      }
+
+      function buildDemoFeeds(alertScenario) {
+        const now = Date.now();
+        const count = 20;
+        const rows = [];
+        for (let i = count - 1; i >= 0; i--) {
+          const ts = new Date(now - i * 35000);
+          const wave = Math.sin((count - i) * 0.45);
+          const isLatest = i === 0;
+          const temp = alertScenario && isLatest ? 34.8 : Number((27.4 + wave * 2.1).toFixed(1));
+          const hum = alertScenario && isLatest ? 56.0 : Number((68.5 - wave * 4.2).toFixed(1));
+          const soil = alertScenario && isLatest ? 3180 : Math.round(2340 + wave * 260);
+          const pump = soil > state.soilLimit ? 1 : (i % 5 === 0 ? 1 : 0);
+
+          rows.push({
+            created_at: alertScenario && isLatest ? new Date(now - 150000).toISOString() : ts.toISOString(),
+            temp,
+            hum,
+            soil,
+            pump
+          });
+        }
+        return rows;
+      }
+
+      function numOrNull(v) {
+        if (v === null || v === undefined || v === "") return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function parseThingSpeakFeeds(rawFeeds) {
+        if (!Array.isArray(rawFeeds)) return [];
+        return rawFeeds.map((f) => ({
+          created_at: f.created_at,
+          temp: numOrNull(f.field1),
+          hum: numOrNull(f.field2),
+          soil: numOrNull(f.field3),
+          pump: numOrNull(f.field5) === 1 ? 1 : 0
+        }));
+      }
+
+      function formatTime(iso) {
+        if (!iso) return "--";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "--";
+        return d.toLocaleString(state.lang === "ta" ? "ta-IN" : undefined, {
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      }
+
+      function formatAgo(ms) {
+        const sec = Math.max(0, Math.floor(ms / 1000));
+        if (sec < 60) return tr("agoSec", sec);
+        const min = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return tr("agoMin", min, rem);
+      }
+
+      function renderModeUI() {
+        const isLive = state.mode === "live";
+        if (state.connectionError) {
+          el.modeBadge.className = "status-pill error";
+          el.modeBadgeText.textContent = tr("modeError");
+        } else {
+          el.modeBadge.className = `status-pill ${isLive ? "live" : "demo"}`;
+          el.modeBadgeText.textContent = isLive ? tr("modeLive", state.channelId) : tr("modeDemo");
+        }
+        el.demoBanner.style.display = isLive ? "none" : "flex";
+      }
+
+      function renderAlerts() {
+        el.alertsStack.replaceChildren();
+
+        if (state.connectionError) {
+          addAlert("danger", tr("alertConnFail", state.connectionError));
+        }
+
+        const latest = state.feeds[state.feeds.length - 1];
+        if (!latest) {
+          if (state.isLoading) {
+            addAlert("ok", tr("cfgConnecting"));
+          } else if (!state.connectionError) {
+            addAlert("warn", tr("alertNoRecords"));
+          }
+          return;
+        }
+
+        const alerts = [];
+
+        if (latest.soil !== null && latest.soil > state.soilLimit) {
+          alerts.push({
+            level: "danger",
+            msg: tr("alertSoilDry", latest.soil, state.soilLimit)
+          });
+        }
+
+        const ageMs = Date.now() - new Date(latest.created_at).getTime();
+        if (Number.isFinite(ageMs) && ageMs > STALE_DATA_MS) {
+          alerts.push({
+            level: "warn",
+            msg: tr("alertStale", formatAgo(ageMs))
+          });
+        }
+
+        if (alerts.length === 0 && !state.connectionError) {
+          addAlert("ok", tr("alertNormal"));
+        } else {
+          alerts.forEach((a) => addAlert(a.level, a.msg));
+        }
+      }
+
+      function addAlert(level, msg) {
+        const box = document.createElement("div");
+        box.className = `alert-banner ${level}`;
+        const icon = document.createElement("div");
+        icon.className = "alert-icon";
+        icon.textContent = level === "ok" ? "✓" : "⚠";
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "alert-text";
+        textWrap.textContent = msg;
+
+        box.append(icon, textWrap);
+        el.alertsStack.appendChild(box);
+      }
+
+      function renderLatestMetrics() {
+        const latest = state.feeds[state.feeds.length - 1];
+        if (!latest) {
+          el.lastUpdatedText.textContent = "--";
+          return;
+        }
+
+        const ageMs = Date.now() - new Date(latest.created_at).getTime();
+        el.lastUpdatedText.textContent = `${formatTime(latest.created_at)} (${formatAgo(ageMs)})`;
+
+        if (latest.temp !== null) {
+          el.tempVal.textContent = latest.temp.toFixed(1);
+          const pct = Math.max(0, Math.min(100, (latest.temp / 50) * 100));
+          el.tempBar.style.width = `${pct}%`;
+          el.tempStatus.textContent =
+            latest.temp > 33 ? tr("tempWarm") : latest.temp < 18 ? tr("tempCool") : tr("optimal");
+        } else {
+          el.tempVal.textContent = "--";
+          el.tempStatus.textContent = "--";
+        }
+
+        if (latest.hum !== null) {
+          el.humVal.textContent = latest.hum.toFixed(1);
+          el.humBar.style.width = `${Math.max(0, Math.min(100, latest.hum))}%`;
+          el.humStatus.textContent =
+            latest.hum < 40 ? tr("humLow") : latest.hum > 85 ? tr("humHigh") : tr("optimal");
+        } else {
+          el.humVal.textContent = "--";
+          el.humStatus.textContent = "--";
+        }
+
+        if (latest.soil !== null) {
+          el.soilVal.textContent = Math.round(latest.soil);
+          const dryPct = Math.max(0, Math.min(100, (latest.soil / 4095) * 100));
+          el.soilBar.style.width = `${dryPct}%`;
+          const isDry = latest.soil > state.soilLimit;
+          el.soilBar.className = `progress-fill ${isDry ? "dry" : ""}`;
+          el.soilCard.classList.toggle("soil-alert", isDry);
+          el.soilStatus.textContent = isDry
+            ? tr("soilDry")
+            : latest.soil < 1500
+            ? tr("soilWet")
+            : tr("soilMoist");
+        } else {
+          el.soilVal.textContent = "--";
+          el.soilStatus.textContent = "--";
+        }
+
+        const pumpOn = latest.pump === 1;
+        el.pumpIcon.classList.toggle("is-on", pumpOn);
+        el.pumpStateBadge.className = `state-badge ${pumpOn ? "on" : "off"}`;
+        el.pumpStateBadge.textContent = pumpOn ? tr("on") : tr("off");
+      }
+
+      function renderControlButtons() {
+        document.querySelectorAll('.ctrl-segmented[data-device="pump"] .ctrl-btn').forEach((btn) => {
+          const cmd = Number(btn.dataset.cmd);
+          btn.classList.remove("active-auto", "active-on", "active-off");
+          if (cmd === state.pumpCmd) {
+            btn.classList.add(cmd === 0 ? "active-auto" : cmd === 1 ? "active-on" : "active-off");
+          }
+        });
+
+        el.payloadPreview.textContent = tr("payloadText", state.pumpCmd);
+      }
+
+      function updateCooldownUI() {
+        const elapsed = Date.now() - state.lastCommandAt;
+        const remainingMs = COOLDOWN_MS - elapsed;
+        const buttons = document.querySelectorAll(".ctrl-btn");
+
+        if (remainingMs > 0 && state.lastCommandAt > 0) {
+          const sec = Math.ceil(remainingMs / 1000);
+          el.cooldownPill.className = "cooldown-pill waiting";
+          el.cooldownPill.textContent = tr("cmdWait", sec);
+          buttons.forEach((b) => (b.disabled = true));
+        } else {
+          el.cooldownPill.className = "cooldown-pill ready";
+          el.cooldownPill.textContent = tr("cmdReady");
+          buttons.forEach((b) => (b.disabled = false));
+        }
+      }
+
+      function renderTable() {
+        el.recordsBody.replaceChildren();
+        const rows = [...state.feeds].reverse();
+        rows.forEach((row) => {
+          const trEl = document.createElement("tr");
+          const cells = [
+            formatTime(row.created_at),
+            row.temp !== null ? row.temp.toFixed(1) : "--",
+            row.hum !== null ? row.hum.toFixed(1) : "--",
+            row.soil !== null ? Math.round(row.soil) : "--"
+          ];
+          cells.forEach((val) => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            trEl.appendChild(td);
+          });
+
+          const tdPump = document.createElement("td");
+          const chip = document.createElement("span");
+          chip.className = `mini-chip ${row.pump === 1 ? "on" : "off"}`;
+          chip.textContent = row.pump === 1 ? tr("on") : tr("off");
+          tdPump.appendChild(chip);
+          trEl.appendChild(tdPump);
+
+          el.recordsBody.appendChild(trEl);
+        });
+      }
+
+      function renderChart() {
+        const canvas = el.historyChart;
+        const wrap = canvas.parentElement;
+        const dpr = window.devicePixelRatio || 1;
+        const width = wrap.clientWidth;
+        const height = wrap.clientHeight;
+        if (!width || !height) return;
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const metricLabels = I18N[state.lang].chartMetricLabels;
+        const metricMeta = {
+          temp: { label: metricLabels.temp, color: "#dc2626", min: 0, max: 50, unit: "°C" },
+          hum: { label: metricLabels.hum, color: "#0284c7", min: 0, max: 100, unit: "%" },
+          soil: { label: metricLabels.soil, color: "#b45309", min: 0, max: 4095, unit: "", threshold: state.soilLimit }
+        }[state.selectedMetric];
+
+        const data = state.feeds
+          .map((d) => ({ time: d.created_at, val: d[state.selectedMetric] }))
+          .filter((d) => d.val !== null);
+
+        state.chartPoints = [];
+
+        if (data.length === 0) {
+          ctx.fillStyle = "#42634d";
+          ctx.font = "600 16px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(tr("noChartData"), width / 2, height / 2);
+          return;
+        }
+
+        const isNarrow = width < 400;
+        const pad = { top: 26, right: 14, bottom: 38, left: isNarrow ? 48 : 56 };
+        const plotW = Math.max(40, width - pad.left - pad.right);
+        const plotH = Math.max(40, height - pad.top - pad.bottom);
+
+        // Active metric title on chart top-left
+        ctx.fillStyle = "#0f2918";
+        ctx.font = "700 13px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(metricMeta.label, pad.left, 16);
+
+        // Gridlines & Y labels
+        ctx.strokeStyle = "#dceadf";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#42634d";
+        ctx.font = "12px sans-serif";
+        ctx.textAlign = "right";
+
+        const steps = 4;
+        for (let i = 0; i <= steps; i++) {
+          const y = pad.top + (plotH * i) / steps;
+          const val = Math.round(metricMeta.max - ((metricMeta.max - metricMeta.min) * i) / steps);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(width - pad.right, y);
+          ctx.stroke();
+          ctx.fillText(`${val}${metricMeta.unit}`, pad.left - 6, y + 4);
+        }
+
+        // Soil dry threshold dashed line
+        if (metricMeta.threshold !== undefined) {
+          const ty = pad.top + plotH - ((metricMeta.threshold - metricMeta.min) / (metricMeta.max - metricMeta.min)) * plotH;
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, ty);
+          ctx.lineTo(width - pad.right, ty);
+          ctx.stroke();
+          ctx.fillStyle = "#dc2626";
+          ctx.font = "700 12px sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText(tr("limitLabel", `${metricMeta.threshold}${metricMeta.unit}`), pad.left + 6, Math.max(pad.top + 14, ty - 5));
+          ctx.restore();
+        }
+
+        const pts = data.map((d, idx) => {
+          const x = data.length === 1 ? pad.left + plotW / 2 : pad.left + (idx / (data.length - 1)) * plotW;
+          const clamped = Math.max(metricMeta.min, Math.min(metricMeta.max, d.val));
+          const y = pad.top + plotH - ((clamped - metricMeta.min) / (metricMeta.max - metricMeta.min)) * plotH;
+          return { x, y, val: d.val, time: d.time, unit: metricMeta.unit };
+        });
+
+        // Area fill
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.lineTo(pts[pts.length - 1].x, pad.top + plotH);
+        ctx.lineTo(pts[0].x, pad.top + plotH);
+        ctx.closePath();
+        ctx.fillStyle = `${metricMeta.color}18`;
+        ctx.fill();
+
+        // Line
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.strokeStyle = metricMeta.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Dots & X labels (spaced to avoid overlap on 360px screens)
+        const maxLabels = isNarrow ? 3 : 5;
+        const labelStep = Math.max(1, Math.ceil(pts.length / maxLabels));
+        pts.forEach((p, idx) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = metricMeta.color;
+          ctx.stroke();
+
+          if (idx % labelStep === 0 || idx === pts.length - 1) {
+            const tLabel = new Date(p.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            ctx.fillStyle = "#42634d";
+            ctx.font = "12px sans-serif";
+            ctx.textAlign = idx === 0 ? "left" : idx === pts.length - 1 ? "right" : "center";
+            ctx.fillText(tLabel, p.x, height - 10);
+          }
+        });
+
+        state.chartPoints = pts;
+      }
+
+      function renderAll() {
+        applyStaticTranslations();
+        renderModeUI();
+        renderAlerts();
+        renderLatestMetrics();
+        renderControlButtons();
+        updateCooldownUI();
+        renderChart();
+        renderTable();
+      }
+
+      async function fetchThingSpeakFeeds() {
+        if (!state.channelId) return;
+        const params = new URLSearchParams({ results: "30" });
+        if (state.readKey) params.set("api_key", state.readKey);
+
+        const url = `https://api.thingspeak.com/channels/${encodeURIComponent(state.channelId)}/feeds.json?${params.toString()}`;
+        try {
+          state.isLoading = true;
+          setConfigFeedback("cfgConnecting", [], "#15803d");
+          const res = await fetch(url);
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const json = await res.json();
+          const parsed = parseThingSpeakFeeds(json.feeds);
+          state.isLoading = false;
+          state.mode = "live";
+          state.connectionError = null;
+          state.feeds = parsed;
+          setConfigFeedback("cfgConnected", [state.channelId, parsed.length], "#15803d");
+          renderAll();
+        } catch (err) {
+          state.isLoading = false;
+          state.mode = "live";
+          state.connectionError = err.message || "Network Error";
+          setConfigFeedback("cfgConnFail", [state.connectionError], "#dc2626");
+          renderAll();
+        }
+      }
+
+      async function sendPumpCommand(cmdValue) {
+        const now = Date.now();
+        if (state.lastCommandAt > 0 && now - state.lastCommandAt < COOLDOWN_MS) {
+          updateCooldownUI();
+          return;
+        }
+
+        state.pumpCmd = cmdValue;
+        renderControlButtons();
+
+        if (!state.writeKey) {
+          setSaveStatus("pending", "cmdNeedWriteKey");
+          el.configPanel.classList.remove("collapsed");
+          el.controlWriteKey.focus();
+          return;
+        }
+
+        state.lastCommandAt = now;
+        localStorage.setItem(STORAGE_KEYS.lastCmdAt, String(now));
+        localStorage.setItem(STORAGE_KEYS.cmdPump, String(cmdValue));
+        updateCooldownUI();
+        setSaveStatus("pending", "cmdSending");
+
+        const body = new URLSearchParams({
+          api_key: state.writeKey,
+          field1: String(cmdValue)
+        });
+
+        try {
+          const res = await fetch("https://api.thingspeak.com/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: body.toString()
+          });
+          const text = (await res.text()).trim();
+          const entryId = Number(text);
+          if (res.ok && Number.isInteger(entryId) && entryId > 0) {
+            const stamp = new Date().toLocaleTimeString();
+            const labelKeys = { 0: "btnAuto", 1: "btnOn", 2: "btnOff" };
+            setSaveStatus("saved", "cmdSaved", [labelKeys[cmdValue], entryId, stamp]);
+          } else {
+            setSaveStatus("error", "cmdNotSavedResp", [text]);
+          }
+        } catch (err) {
+          setSaveStatus("error", "cmdNotSavedErr", [err.message]);
+        }
+      }
+
+      function setSaveStatus(type, key, args = []) {
+        state.cmdStatusState = { type, key, args };
+        renderCommandSaveStatus();
+      }
+
+      function renderCommandSaveStatus() {
+        const { type, key, args } = state.cmdStatusState;
+        el.commandSaveStatus.className = type ? `save-status ${type}` : "save-status";
+        if (key === "cmdSaved" && args.length === 3) {
+          const modeLabel = tr(args[0]);
+          el.commandSaveStatus.textContent = tr("cmdSaved", modeLabel, args[1], args[2]);
+        } else {
+          el.commandSaveStatus.textContent = tr(key, ...(args || []));
+        }
+      }
+
+      function setConfigFeedback(key, args = [], color = "") {
+        state.configFeedbackState = key ? { key, args, color } : null;
+        renderConfigFeedback();
+      }
+
+      function renderConfigFeedback() {
+        if (!state.configFeedbackState) {
+          el.configFeedback.textContent = "";
+          return;
+        }
+        const { key, args, color } = state.configFeedbackState;
+        el.configFeedback.textContent = tr(key, ...(args || []));
+        el.configFeedback.style.color = color || "var(--text)";
+      }
+
+      function saveSettingsToStorage() {
+        localStorage.setItem(STORAGE_KEYS.channelId, state.channelId);
+        localStorage.setItem(STORAGE_KEYS.readKey, state.readKey);
+        localStorage.setItem(STORAGE_KEYS.writeKey, state.writeKey);
+        localStorage.setItem(STORAGE_KEYS.soilLimit, String(state.soilLimit));
+      }
+
+      function startPolling20s() {
+        if (state.refreshTimer) clearInterval(state.refreshTimer);
+        state.refreshTimer = setInterval(() => {
+          if (state.mode === "live" && state.channelId) {
+            fetchThingSpeakFeeds();
+          }
+        }, REFRESH_MS);
+      }
+
+      function downloadCsv() {
+        const headers = [
+          "Timestamp",
+          "Temperature_C",
+          "Humidity_Pct",
+          "Soil_Moisture_ADC",
+          "Pump_Status",
+          "Mode"
+        ];
+        const lines = [headers.join(",")];
+        state.feeds.forEach((r) => {
+          const row = [
+            `"${r.created_at || ""}"`,
+            r.temp !== null ? r.temp : "",
+            r.hum !== null ? r.hum : "",
+            r.soil !== null ? r.soil : "",
+            r.pump === 1 ? "ON" : "OFF",
+            state.mode.toUpperCase()
+          ];
+          lines.push(row.join(","));
+        });
+
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `smart_greenhouse_${state.mode}_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // Event Listeners
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const newLang = btn.dataset.lang === "ta" ? "ta" : "en";
+          state.lang = newLang;
+          localStorage.setItem(STORAGE_KEYS.lang, newLang);
+          renderAll();
+        });
+      });
+
+      el.toggleConfigBtn.addEventListener("click", () => {
+        el.configPanel.classList.toggle("collapsed");
+      });
+
+      el.closeConfigBtn.addEventListener("click", () => {
+        el.configPanel.classList.add("collapsed");
+      });
+
+      el.openConnectBtn.addEventListener("click", () => {
+        el.configPanel.classList.remove("collapsed");
+        el.dataChannelId.focus();
+      });
+
+      el.connectBtn.addEventListener("click", () => {
+        const ch = el.dataChannelId.value.trim();
+        const rk = el.dataReadKey.value.trim();
+        const wk = el.controlWriteKey.value.trim();
+
+        state.channelId = ch;
+        state.readKey = rk;
+        state.writeKey = wk;
+        saveSettingsToStorage();
+
+        if (!ch && wk) {
+          setConfigFeedback("cfgWriteOnlySaved", [], "#15803d");
+          return;
+        }
+
+        if (!ch) {
+          setConfigFeedback("cfgNeedChannelId", [], "#dc2626");
+          return;
+        }
+
+        startPolling20s();
+        fetchThingSpeakFeeds();
+      });
+
+      el.useDemoBtn.addEventListener("click", () => {
+        state.mode = "demo";
+        state.connectionError = null;
+        state.feeds = buildDemoFeeds(false);
+        setConfigFeedback("cfgDemoSwitched", [], "#b45309");
+        renderAll();
+      });
+
+      el.clearKeysBtn.addEventListener("click", () => {
+        [
+          STORAGE_KEYS.channelId,
+          STORAGE_KEYS.readKey,
+          STORAGE_KEYS.writeKey,
+          STORAGE_KEYS.soilLimit,
+          STORAGE_KEYS.lastCmdAt,
+          STORAGE_KEYS.cmdPump
+        ].forEach((k) => localStorage.removeItem(k));
+
+        el.dataChannelId.value = "";
+        el.dataReadKey.value = "";
+        el.controlWriteKey.value = "";
+        state.channelId = "";
+        state.readKey = "";
+        state.writeKey = "";
+        state.connectionError = null;
+        state.mode = "demo";
+        state.feeds = buildDemoFeeds(false);
+        setConfigFeedback("cfgCleared", [], "#15803d");
+        renderAll();
+      });
+
+      el.refreshNowBtn.addEventListener("click", () => {
+        if (state.mode === "live" && state.channelId) {
+          fetchThingSpeakFeeds();
+        } else {
+          state.feeds = buildDemoFeeds(false);
+          renderAll();
+        }
+      });
+
+      el.simulateAlertBtn.addEventListener("click", () => {
+        if (state.mode === "demo") {
+          state.feeds = buildDemoFeeds(true);
+          renderAll();
+        }
+      });
+
+      el.soilLimitInput.addEventListener("input", () => {
+        const val = Number(el.soilLimitInput.value);
+        if (Number.isFinite(val) && val >= 0 && val <= 4095) {
+          state.soilLimit = val;
+          localStorage.setItem(STORAGE_KEYS.soilLimit, String(val));
+          renderAlerts();
+          renderLatestMetrics();
+          renderChart();
+        }
+      });
+
+      document.querySelectorAll('.ctrl-segmented[data-device="pump"]').forEach((group) => {
+        group.addEventListener("click", (e) => {
+          const btn = e.target.closest(".ctrl-btn");
+          if (!btn || btn.disabled) return;
+          const cmd = Number(btn.dataset.cmd);
+          sendPumpCommand(cmd);
+        });
+      });
+
+      el.chartMetricTabs.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tab-btn");
+        if (!btn) return;
+        el.chartMetricTabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.selectedMetric = btn.dataset.metric;
+        renderChart();
+      });
+
+      function showChartTooltipAt(clientX) {
+        if (!state.chartPoints.length) return;
+        const rect = el.historyChart.getBoundingClientRect();
+        const mx = clientX - rect.left;
+        let nearest = state.chartPoints[0];
+        let minDist = Math.abs(mx - nearest.x);
+        state.chartPoints.forEach((p) => {
+          const d = Math.abs(mx - p.x);
+          if (d < minDist) {
+            minDist = d;
+            nearest = p;
+          }
+        });
+        if (minDist < 28) {
+          el.chartTooltip.style.display = "block";
+          el.chartTooltip.textContent = `${nearest.val}${nearest.unit} • ${new Date(nearest.time).toLocaleTimeString()}`;
+          const tipW = el.chartTooltip.offsetWidth || 150;
+          const clampedLeft = Math.max(8, Math.min(rect.width - tipW - 8, nearest.x - tipW / 2));
+          el.chartTooltip.style.left = `${clampedLeft}px`;
+          el.chartTooltip.style.top = `${Math.max(6, nearest.y - 44)}px`;
+        } else {
+          el.chartTooltip.style.display = "none";
+        }
+      }
+
+      el.historyChart.addEventListener("mousemove", (e) => {
+        showChartTooltipAt(e.clientX);
+      });
+
+      el.historyChart.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches[0]) {
+          showChartTooltipAt(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      el.historyChart.addEventListener("mouseleave", () => {
+        el.chartTooltip.style.display = "none";
+      });
+
+      el.downloadCsvBtn.addEventListener("click", downloadCsv);
+
+      window.addEventListener("resize", renderChart);
+
+      // Initialization: load saved keys & language from localStorage and auto-connect
+      function init() {
+        const savedLang = localStorage.getItem(STORAGE_KEYS.lang);
+        if (savedLang === "ta" || savedLang === "en") {
+          state.lang = savedLang;
+        }
+
+        const savedLimitRaw = localStorage.getItem(STORAGE_KEYS.soilLimit);
+        if (savedLimitRaw !== null) {
+          const savedLimit = Number(savedLimitRaw);
+          if (Number.isFinite(savedLimit) && savedLimit >= 0 && savedLimit <= 4095) {
+            state.soilLimit = savedLimit;
+          }
+        }
+        el.soilLimitInput.value = state.soilLimit;
+
+        const savedChannel = localStorage.getItem(STORAGE_KEYS.channelId) || "";
+        const savedReadKey = localStorage.getItem(STORAGE_KEYS.readKey) || "";
+        const savedWriteKey = localStorage.getItem(STORAGE_KEYS.writeKey) || "";
+        const savedCmdAt = Number(localStorage.getItem(STORAGE_KEYS.lastCmdAt)) || 0;
+        const savedPumpCmd = localStorage.getItem(STORAGE_KEYS.cmdPump);
+
+        if (savedPumpCmd !== null && ["0", "1", "2"].includes(savedPumpCmd)) {
+          state.pumpCmd = Number(savedPumpCmd);
+        }
+
+        state.lastCommandAt = savedCmdAt;
+        state.channelId = savedChannel;
+        state.readKey = savedReadKey;
+        state.writeKey = savedWriteKey;
+
+        el.dataChannelId.value = savedChannel;
+        el.dataReadKey.value = savedReadKey;
+        el.controlWriteKey.value = savedWriteKey;
+
+        if (savedChannel) {
+          state.mode = "live";
+          state.isLoading = true;
+          el.configPanel.classList.add("collapsed");
+          renderAll();
+          fetchThingSpeakFeeds();
+          startPolling20s();
+        } else {
+          state.mode = "demo";
+          state.feeds = buildDemoFeeds(false);
+          renderAll();
+        }
+
+        state.cooldownTimer = setInterval(() => {
+          updateCooldownUI();
+        }, 500);
+
+        state.staleTimer = setInterval(() => {
+          renderAlerts();
+          const latest = state.feeds[state.feeds.length - 1];
+          if (latest) {
+            const ageMs = Date.now() - new Date(latest.created_at).getTime();
+            el.lastUpdatedText.textContent = `${formatTime(latest.created_at)} (${formatAgo(ageMs)})`;
+          }
+        }, 10000);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+```
